@@ -53,7 +53,6 @@ public final class RankService {
             ranks.put(key.toLowerCase(), rank);
         }
 
-        // Sort by priority
         List<Map.Entry<String, ClanRank>> sorted = new ArrayList<>(ranks.entrySet());
         sorted.sort(Comparator.comparingInt(e -> e.getValue().getPriority()));
         ranks.clear();

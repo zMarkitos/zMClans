@@ -66,7 +66,6 @@ public final class InviteService {
         if (clan.getMemberCount() >= ms.getMaxMembers(clan))
             return InviteResult.CLAN_FULL;
 
-        // Duplicate check
         List<Invitation> list = pending.computeIfAbsent(targetUUID, k -> new CopyOnWriteArrayList<>());
         synchronized (list) {
             boolean alreadySent = list.stream()

@@ -331,12 +331,13 @@ public final class MemberService {
             return RankResult.CANNOT_ASSIGN_HIGHER;
         if (newRank.getPriority() >= actorRank.getPriority())
             return RankResult.CANNOT_ASSIGN_HIGHER;
-        if (target.getRankId().equalsIgnoreCase(newRankId))
+        if (newRank.getId().equalsIgnoreCase(target.getRankId()))
             return RankResult.SAME_RANK;
 
-        target.setRankId(newRankId);
+        String canonicalRankId = newRank.getId();
+        target.setRankId(canonicalRankId);
         plugin.getDatabaseManager().executeAsync("change member rank " + targetUUID,
-                () -> memberRepo.updateRank(targetUUID, newRankId));
+                () -> memberRepo.updateRank(targetUUID, canonicalRankId));
 
         if (plugin.getNotificationService() != null) {
             org.bukkit.entity.Player tp = org.bukkit.Bukkit.getPlayer(targetUUID);
@@ -373,13 +374,30 @@ public final class MemberService {
         return memberCache.containsKey(uuid);
     }
 
+    /**
+     * Cache-only member lookup. All clan members are loaded at startup and kept
+     * in sync at runtime, so this never needs a database round trip.
+     */
+    public Optional<ClanMember> getCachedMember(UUID uuid) {
+        if (uuid == null)
+            return Optional.empty();
+        return Optional.ofNullable(memberCache.get(uuid));
+    }
+
+    /** Returns all cached members of a clan without touching the database. */
+    public List<ClanMember> getCachedMembersOfClan(UUID clanId) {
+        if (clanId == null)
+            return Collections.emptyList();
+        return memberCache.values().stream()
+                .filter(m -> clanId.equals(m.getClanId()))
+                .toList();
+    }
+
     /** Returns all members of a specific clan. */
     public List<ClanMember> getMembersOfClan(UUID clanId) {
         if (clanId == null)
             return Collections.emptyList();
-        List<ClanMember> fromCache = memberCache.values().stream()
-                .filter(m -> clanId.equals(m.getClanId()))
-                .toList();
+        List<ClanMember> fromCache = getCachedMembersOfClan(clanId);
         if (!fromCache.isEmpty()) {
             return fromCache;
         }
@@ -393,14 +411,29 @@ public final class MemberService {
     public boolean hasPermission(UUID playerUUID, ClanRank.Permission perm) {
         if (playerUUID == null || perm == null)
             return false;
-        ClanMember m = getMember(playerUUID).orElse(null);
-        if (m == null)
+        return hasPermission(getMember(playerUUID).orElse(null), perm);
+    }
+
+    /**
+     * Cache-only permission check used by the public API. It never queries the
+     * database, so it is safe to call from hot paths on the server thread.
+     */
+    public boolean hasPermissionCached(UUID playerUUID, ClanRank.Permission perm) {
+        if (playerUUID == null || perm == null)
             return false;
-        Clan clan = plugin.getClanService().findById(m.getClanId()).orElse(null);
-        if (clan != null && playerUUID.equals(clan.getLeader())) {
+        return hasPermission(memberCache.get(playerUUID), perm);
+    }
+
+    private boolean hasPermission(ClanMember member, ClanRank.Permission perm) {
+        if (member == null)
+            return false;
+        Clan clan = plugin.getClanService().findById(member.getClanId()).orElse(null);
+        if (clan == null)
+            return false;
+        if (member.getPlayerUUID().equals(clan.getLeader())) {
             return true;
         }
-        return plugin.getRankService().getRank(m.getRankId())
+        return plugin.getRankService().getRank(member.getRankId())
                 .map(r -> r.hasPermission(perm))
                 .orElse(false);
     }

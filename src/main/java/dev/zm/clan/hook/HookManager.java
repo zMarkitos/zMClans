@@ -21,7 +21,6 @@ public final class HookManager {
     }
 
     public void registerAll() {
-        // Vault hook
         this.vaultHook = new VaultHook(plugin);
         if (vaultHook.setup()) {
             plugin.getLogger().info("Hooked into Vault (Economy).");
@@ -29,7 +28,6 @@ public final class HookManager {
             plugin.getLogger().info("Vault not found or no economy provider present. Economy features disabled.");
         }
 
-        // PlaceholderAPI hook
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             ClanPlaceholderExpansion placeholders = new ClanPlaceholderExpansion(plugin);
             placeholders.register();

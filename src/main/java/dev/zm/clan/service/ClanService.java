@@ -89,25 +89,28 @@ public final class ClanService {
             if (nameIndex.containsKey(normalizedName))
                 return CreateResult.NAME_TAKEN;
 
-            String storedTag;
-            String indexedTag;
-            boolean customTag = tag != null && !tag.isBlank();
+            String rawTag = tag == null ? "" : tag.trim();
+            boolean customTag = !rawTag.isBlank();
 
+            String storedTag;
+            String cleanTag;
             if (!customTag) {
+                // No custom tag: the clan name is the display tag. Name rules were
+                // already validated above, so tag-only rules must not reject it.
                 storedTag = "";
+                cleanTag = cleanName;
             } else {
-                if (ColorUtil.containsBlockedFormat(tag, cfg.getBlockedTagFormatCodes())) {
+                if (ColorUtil.containsBlockedFormat(rawTag, cfg.getBlockedTagFormatCodes())) {
                     return CreateResult.TAG_FORMAT_BLOCKED;
                 }
-                storedTag = ColorUtil.colorize(tag);
+                storedTag = ColorUtil.colorize(rawTag);
+                cleanTag = ColorUtil.strip(storedTag);
+                if (!cleanTag.matches(cfg.getTagPattern()) || cleanTag.length() < cfg.getTagMinLength()
+                        || cleanTag.length() > cfg.getTagMaxLength())
+                    return CreateResult.TAG_INVALID;
             }
 
-            String cleanTag = customTag ? ColorUtil.strip(storedTag) : cleanName;
-            if (!cleanTag.matches(cfg.getTagPattern()) || cleanTag.length() < cfg.getTagMinLength()
-                    || cleanTag.length() > cfg.getTagMaxLength())
-                return CreateResult.TAG_INVALID;
-            indexedTag = cleanTag.toLowerCase(Locale.ROOT);
-
+            String indexedTag = cleanTag.toLowerCase(Locale.ROOT);
             if (tagIndex.containsKey(indexedTag))
                 return CreateResult.TAG_TAKEN;
 
@@ -250,7 +253,7 @@ public final class ClanService {
     }
 
     public ModTagResult modifyTag(Player player, String rawTag) {
-        if (!player.hasPermission("zmclan.player.modtag")) {
+        if (player == null || !player.hasPermission("zmclan.player.modtag")) {
             return ModTagResult.NO_PERMISSION;
         }
         Clan clan = findByPlayer(player.getUniqueId()).orElse(null);
@@ -263,10 +266,14 @@ public final class ClanService {
         }
 
         var cfg = plugin.getConfigManager();
-        if (ColorUtil.containsBlockedFormat(rawTag, cfg.getBlockedTagFormatCodes())) {
+        String input = rawTag == null ? "" : rawTag.trim();
+        if (input.isEmpty()) {
+            return ModTagResult.TAG_INVALID;
+        }
+        if (ColorUtil.containsBlockedFormat(input, cfg.getBlockedTagFormatCodes())) {
             return ModTagResult.TAG_FORMAT_BLOCKED;
         }
-        String formattedTag = ColorUtil.colorize(rawTag);
+        String formattedTag = ColorUtil.colorize(input);
         String cleanTag = ColorUtil.strip(formattedTag);
 
         if (cleanTag.isEmpty()
@@ -480,7 +487,7 @@ public final class ClanService {
     public Optional<Clan> findByName(String name) {
         if (name == null)
             return Optional.empty();
-        UUID id = nameIndex.get(name.toLowerCase(Locale.ROOT));
+        UUID id = nameIndex.get(name.trim().toLowerCase(Locale.ROOT));
         return id == null ? Optional.empty() : findById(id);
     }
 
@@ -503,7 +510,7 @@ public final class ClanService {
     }
 
     public boolean nameExists(String name) {
-        return name != null && nameIndex.containsKey(name.toLowerCase(Locale.ROOT));
+        return name != null && nameIndex.containsKey(name.trim().toLowerCase(Locale.ROOT));
     }
 
     public boolean tagExists(String tag) {
@@ -519,7 +526,10 @@ public final class ClanService {
     }
 
     public List<Clan> findAll(String sortBy) {
-        String mode = sortBy == null ? "MEMBERS" : sortBy.toUpperCase(Locale.ROOT);
+        String mode = sortBy == null ? "" : sortBy.trim().toUpperCase(Locale.ROOT);
+        if (mode.isEmpty()) {
+            mode = "MEMBERS";
+        }
         long now = System.currentTimeMillis();
         LeaderboardCache cached = leaderboardCache.get(mode);
         if (cached != null && cached.expiresAt() > now)

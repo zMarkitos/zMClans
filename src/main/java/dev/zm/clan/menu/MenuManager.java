@@ -445,7 +445,6 @@ public final class MenuManager {
             populateClanPlaceholders(player, clan, ph);
         });
 
-        // PlaceholderAPI
         plugin.getHookManager().parsePapi(player, ph);
 
         return ph;
@@ -481,7 +480,6 @@ public final class MenuManager {
         String cDate = clan.getCreatedAt().toString();
         ph.put("created_at", cDate.length() >= 10 ? cDate.substring(0, 10) : cDate);
 
-        // Ranking
         List<Clan> all = plugin.getClanService().findAll(getLeaderboardMode(player));
         int rankPos = 1;
         for (int i = 0; i < all.size(); i++) {
@@ -515,7 +513,6 @@ public final class MenuManager {
         ph.put("allies_count", String.valueOf(clan.getAllyIds().size()));
         ph.put("rivals_count", String.valueOf(clan.getRivalIds().size()));
 
-        // Home
         boolean isMember = plugin.getClanService().findByPlayer(player.getUniqueId())
                 .map(c -> c.getId().equals(clan.getId())).orElse(false);
         if (isMember) {

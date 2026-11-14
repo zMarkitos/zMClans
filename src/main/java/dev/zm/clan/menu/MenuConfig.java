@@ -98,7 +98,6 @@ public final class MenuConfig {
         if (str.isEmpty())
             return;
 
-        // Split by semicolons or commas
         String[] tokens = str.split("[;,]+");
         for (String token : tokens) {
             String t = token.trim();

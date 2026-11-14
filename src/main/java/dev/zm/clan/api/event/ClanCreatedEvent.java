@@ -6,6 +6,12 @@ import org.bukkit.event.HandlerList;
 
 import java.util.UUID;
 
+/**
+ * Fired after a clan has been created and added to the in-memory cache.
+ *
+ * This event is synchronous, runs on the server thread and is not
+ * cancellable. The creator is already registered as a member when it fires.
+ */
 public final class ClanCreatedEvent extends Event {
     private static final HandlerList HANDLERS = new HandlerList();
     private final ClanSnapshot clan;

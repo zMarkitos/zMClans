@@ -57,7 +57,6 @@ public final class DatabaseManager {
             hc.setPassword(cfg.getMysqlPassword());
             hc.setMaximumPoolSize(cfg.getMysqlPoolSize());
         } else {
-            // SQLite
             File dbFile = new File(plugin.getDataFolder(), cfg.getSqliteFile());
             dbFile.getParentFile().mkdirs();
             hc.setDriverClassName("org.sqlite.JDBC");

@@ -6,6 +6,13 @@ import org.bukkit.event.HandlerList;
 
 import java.util.UUID;
 
+/**
+ * Fired after a player leaves a clan voluntarily or is kicked.
+ *
+ * This event is synchronous, runs on the server thread and is not
+ * cancellable. The snapshot no longer contains the leaving player. Clan
+ * disband does not emit one event per member.
+ */
 public final class ClanMemberLeaveEvent extends Event {
     private static final HandlerList HANDLERS = new HandlerList();
     private final ClanSnapshot clan;

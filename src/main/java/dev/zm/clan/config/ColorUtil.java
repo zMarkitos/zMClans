@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Converts &amp; color codes, &#RRGGBB hex codes, and Adventure MiniMessage
+ * Converts & color codes, &#RRGGBB hex codes, and Adventure MiniMessage
  * tags (such as gradients, colors, bold, etc.) into Minecraft-formatted text
  * safely.
  */

@@ -6,6 +6,12 @@ import org.bukkit.event.HandlerList;
 
 import java.util.UUID;
 
+/**
+ * Fired after a player joins a clan through an invitation or public join.
+ *
+ * This event is synchronous, runs on the server thread and is not
+ * cancellable. Clan creation does not emit this event for the founder.
+ */
 public final class ClanMemberJoinEvent extends Event {
     private static final HandlerList HANDLERS = new HandlerList();
     private final ClanSnapshot clan;
