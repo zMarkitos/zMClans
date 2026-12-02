@@ -6,7 +6,7 @@
 
     <groupId>dev.zm.clan</groupId>
     <artifactId>zMClans</artifactId>
-    <version>1.2.0</version>
+    <version>1.2.1</version>
     <packaging>jar</packaging>
 
     <name>zMClans</name>

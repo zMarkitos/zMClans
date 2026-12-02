@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -43,9 +44,10 @@ import java.util.UUID;
  * writes are queued asynchronously, so a snapshot always reflects the current
  * in-memory state without waiting for disk I/O.
  *
- * Permissions: mutating operations apply the same Bukkit permissions
- * and clan rank permissions as the plugin commands. An integration plugin does
- * not gain extra privileges by using the API.
+ * Permissions: {@link #createClan(Player, String, String)} and
+ * {@link #assignRank(UUID, UUID, String)} apply the relevant Bukkit and clan
+ * rank permissions. {@link #addPoints(UUID, long)} intentionally performs no
+ * permission checks and should only be used by trusted integrations.
  *
  * @since 1.1.0
  */
@@ -86,6 +88,23 @@ public final class ZMClansAPI {
             return Optional.empty();
         }
         return plugin.getClanService().findByName(name.trim()).map(this::snapshot);
+    }
+
+    /**
+     * Looks up a clan by its display tag. Formatting codes are ignored and
+     * matching is case-insensitive.
+     *
+     * @param tag clan tag, may be {@code null}
+     * @return an immutable snapshot, or empty if no clan has that tag
+     * @since 1.2.0
+     */
+    @NotNull
+    public Optional<ClanSnapshot> getClanByTag(@Nullable String tag) {
+        requireServerThread();
+        if (tag == null || tag.isBlank()) {
+            return Optional.empty();
+        }
+        return plugin.getClanService().findByTag(tag.trim()).map(this::snapshot);
     }
 
     /**
@@ -216,6 +235,26 @@ public final class ZMClansAPI {
     public List<ClanSnapshot> getLeaderboard(@Nullable String sortBy) {
         requireServerThread();
         return plugin.getClanService().findAll(sortBy).stream().map(this::snapshot).toList();
+    }
+
+    /**
+     * Returns snapshots of all clans, ordered by name without regard to case.
+     *
+     * The result is built from the in-memory cache, is unmodifiable and is not
+     * paginated. Avoid polling this method; retain only the identifiers needed
+     * by an integration and look up individual clans with {@link #getClan(UUID)}.
+     *
+     * @return all clan snapshots, or an empty list when there are no clans
+     * @since 1.2.0
+     */
+    @NotNull
+    public List<ClanSnapshot> getClans() {
+        requireServerThread();
+        return plugin.getClanService().allClans().stream()
+                .map(this::snapshot)
+                .sorted(Comparator.comparing(ClanSnapshot::name, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(ClanSnapshot::id))
+                .toList();
     }
 
     /**

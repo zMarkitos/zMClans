@@ -4,7 +4,7 @@
   <groupId>dev.zm.clan</groupId>
   <artifactId>zMClans</artifactId>
   <name>zMClans</name>
-  <version>1.2.0</version>
+  <version>1.2.1</version>
   <description>Configurable clan plugin with GUI menus, rank system, multiple homes, private chat, and statistics for Paper/Purpur 1.20+</description>
   <build>
     <resources>
